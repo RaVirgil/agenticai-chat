@@ -1,0 +1,37 @@
+# Azure OpenAI — gpt-4o-mini (standard, non-reasoning model)
+
+# Resource: ai-devteststrados929633480605 (Azure AI Foundry / Cognitive Services)
+
+#
+
+# Env vars follow LangChain JS standard:
+
+# https://docs.langchain.com/oss/javascript/integrations/chat/azure
+
+# --- Reset ALL provider env vars (Azure + Gemini + custom selector) ---
+
+unset LLM_PROVIDER
+unset AZURE_OPENAI_API_KEY
+unset AZURE_OPENAI_API_INSTANCE_NAME
+unset AZURE_OPENAI_API_DEPLOYMENT_NAME
+unset AZURE_OPENAI_API_VERSION
+unset AZURE_OPENAI_BASE_PATH
+unset GOOGLE_API_KEY
+unset GEMINI_MODEL
+
+# --- Selector (read by simple_langchain_demoscript) ---
+
+export LLM_PROVIDER="azureopenai"
+
+# --- LangChain JS standard env vars for Azure OpenAI ---
+
+export AZURE_OPENAI_API_KEY="put your api key here"
+export AZURE_OPENAI_API_INSTANCE_NAME="name"
+export AZURE_OPENAI_API_DEPLOYMENT_NAME="name"
+export AZURE_OPENAI_API_VERSION="version"
+
+# BASE_PATH REQUIRED — this resource is on cognitiveservices.azure.com,
+
+# not the default openai.azure.com. Format: https://{instance}/openai/deployments
+
+export AZURE_OPENAI_BASE_PATH="https://url"
