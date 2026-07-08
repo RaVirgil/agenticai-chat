@@ -41,7 +41,7 @@ export default function SetupCheckPage() {
   };
 
   return (
-    <main className="max-w-2xl mx-auto p-8">
+    <main className="max-w-2xl mx-auto p-8 w-full">
       <Link
         href="/"
         className="text-sm text-blue-600 underline mb-4 inline-block"

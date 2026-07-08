@@ -128,6 +128,22 @@ export default function ChatPage() {
   // formular de trimitere și usage pentru ultima tură.
   return (
     <main className="max-w-2xl mx-auto p-4 w-full">
+      <div className="mb-4 flex gap-4 text-sm">
+        <Link
+          href="/chatinvoke"
+          className="text-blue-600 underline font-medium"
+        >
+          Vezi varianta cu invoke(): /chatinvoke
+        </Link>
+
+        <Link
+          href="/specializedchat"
+          className="text-blue-600 underline font-medium"
+        >
+          Vezi chatul specializat: /specializedchat
+        </Link>
+      </div>
+
       {/* <div className="mb-4">
         <Link
           href="/specializedchat"
