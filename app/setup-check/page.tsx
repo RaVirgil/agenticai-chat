@@ -50,13 +50,11 @@ export default function SetupCheckPage() {
       </Link>
 
       <h1 className="text-3xl font-bold mb-4">Setup Verification</h1>
-      <p className="mb-6 text-gray-700">
-        Acest test verifică că:
-      </p>
+      <p className="mb-6 text-gray-700">Acest test verifică că:</p>
       <ul className="list-disc ml-6 space-y-1 mb-6 text-gray-700">
         <li>
-          <code className="bg-gray-100 px-1 rounded">.env.local</code> e
-          citit corect
+          <code className="bg-gray-100 px-1 rounded">.env.local</code> e citit
+          corect
         </li>
         <li>API key-ul tău e valid</li>
         <li>Modelul ales e accesibil</li>
@@ -158,37 +156,52 @@ export default function SetupCheckPage() {
             <li>
               Variabilele pentru providerul ales sunt setate?
               <br />— Azure:{" "}
-              <code className="bg-white px-1 rounded">AZURE_OPENAI_API_KEY</code>{" "}
+              <code className="bg-white px-1 rounded">
+                AZURE_OPENAI_API_KEY
+              </code>{" "}
               +{" "}
-              <code className="bg-white px-1 rounded">AZURE_OPENAI_API_INSTANCE_NAME</code>{" "}
+              <code className="bg-white px-1 rounded">
+                AZURE_OPENAI_API_INSTANCE_NAME
+              </code>{" "}
               +{" "}
-              <code className="bg-white px-1 rounded">AZURE_OPENAI_API_DEPLOYMENT_NAME</code>{" "}
+              <code className="bg-white px-1 rounded">
+                AZURE_OPENAI_API_DEPLOYMENT_NAME
+              </code>{" "}
               +{" "}
-              <code className="bg-white px-1 rounded">AZURE_OPENAI_API_VERSION</code>
+              <code className="bg-white px-1 rounded">
+                AZURE_OPENAI_API_VERSION
+              </code>
               <br />— Gemini:{" "}
               <code className="bg-white px-1 rounded">GOOGLE_API_KEY</code> +{" "}
               <code className="bg-white px-1 rounded">GEMINI_MODEL</code>
               <br />— OpenAI:{" "}
-              <code className="bg-white px-1 rounded">OPENAI_API_KEY</code> +{" "}
+              <code className="bg-white px-1 rounded">
+                OPENAI_API_KEY
+              </code> +{" "}
               <code className="bg-white px-1 rounded">OPENAI_MODEL</code>
               <br />— Anthropic:{" "}
-              <code className="bg-white px-1 rounded">ANTHROPIC_API_KEY</code>{" "}
-              +{" "}
+              <code className="bg-white px-1 rounded">
+                ANTHROPIC_API_KEY
+              </code> +{" "}
               <code className="bg-white px-1 rounded">ANTHROPIC_MODEL</code>
             </li>
             <li>
-              <strong>După modificarea .env.local sau ~/.llm_*, oprește (Ctrl+C) și pornește din nou
-              <code className="bg-white px-1 rounded mx-1">pnpm dev</code></strong>{" "}
+              <strong>
+                După modificarea .env.local sau ~/.llm_*, oprește (Ctrl+C) și
+                pornește din nou
+                <code className="bg-white px-1 rounded mx-1">pnpm dev</code>
+              </strong>{" "}
               — variabilele de mediu sunt citite doar la pornire
             </li>
             <li>
-              Dacă folosești <code className="bg-white px-1 rounded">~/.llm_*</code> shell files,
-              ai făcut <code className="bg-white px-1 rounded">source ~/.llm_xxx</code> în terminal
-              ÎNAINTE de <code className="bg-white px-1 rounded">pnpm dev</code>?
+              Dacă folosești{" "}
+              <code className="bg-white px-1 rounded">~/.llm_*</code> shell
+              files, ai făcut{" "}
+              <code className="bg-white px-1 rounded">source ~/.llm_xxx</code>{" "}
+              în terminal ÎNAINTE de{" "}
+              <code className="bg-white px-1 rounded">pnpm dev</code>?
             </li>
-            <li>
-              API key-ul e activ și are credit pe contul provider-ului?
-            </li>
+            <li>API key-ul e activ și are credit pe contul provider-ului?</li>
           </ul>
         </div>
       )}
