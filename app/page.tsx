@@ -51,6 +51,16 @@ export default function HomePage() {
               /specializedchat
             </Link>
           </li>
+
+          <li>
+            Mergi la chat cu reasoning vizibil:{" "}
+            <Link
+              href="/chatandseereasoning"
+              className="text-blue-600 underline font-medium"
+            >
+              /chatandseereasoning
+            </Link>
+          </li>
         </ol>
       </div>
 

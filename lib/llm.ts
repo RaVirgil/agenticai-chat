@@ -2,25 +2,38 @@
  * Provider abstraction pentru LangChain v1 — Lab 1 starter
  *
  * Aliniat cu convenția din Health Investigator standalone, demo lab 1:
- *   - LLM_PROVIDER: "azureopenai" | "gemini" | "openai" | "anthropic"
+ *   - LLM_PROVIDER: "azureopenai" | "gemini" | "openai" | "anthropic" | "xai"
  *   - Azure: AZURE_OPENAI_* (5 variabile)
  *   - Gemini: GOOGLE_API_KEY + GEMINI_MODEL
  *   - OpenAI: OPENAI_API_KEY + OPENAI_MODEL
  *   - Anthropic: ANTHROPIC_API_KEY + ANTHROPIC_MODEL
+ *   - xAI: XAI_API_KEY + XAI_MODEL (API OpenAI-compatibil)
  *
  * Cursantul își sursează fișierul ~/.llm_* potrivit înainte de `pnpm dev`,
  * sau folosește .env.local pentru variabile.
  */
 
-import { AzureChatOpenAI, ChatOpenAI } from "@langchain/openai";
+import { AzureChatOpenAI, ChatOpenAI } from "@langchain/openai"; //will use ChatOpenAI for xAI (OpenAI-compatible API) as well
 import { ChatAnthropic } from "@langchain/anthropic";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 
-export type LlmProvider = "azureopenai" | "gemini" | "openai" | "anthropic";
+export type LlmProvider =
+  | "azureopenai"
+  | "gemini"
+  | "openai"
+  | "anthropic"
+  | "xai";
 
 // Max output tokens — destul pentru chat responses lungi.
+// cu cat e mai mare, platim mai mult pe tokeni de output (cost calculator).
 const MAX_OUTPUT_TOKENS = 4096;
+
+// Când reasoning e activat, thinking-ul se scumpește pe tokeni de output.
+// Ridicăm plafonul ca modelul să nu-și trunchieze gândirea (de exemplu sa semene cu claude.ai).
+// budget-ul de thinking trebuie să fie strict sub maxTokens.
+const REASONING_MAX_OUTPUT_TOKENS = 16000;
+const REASONING_THINKING_BUDGET = 12000;
 
 /**
  * Detectează deployments de reasoning models (gpt-5*, o-series).
@@ -41,13 +54,14 @@ export function readProviderFromEnv(): LlmProvider {
     raw === "azureopenai" ||
     raw === "gemini" ||
     raw === "openai" ||
-    raw === "anthropic"
+    raw === "anthropic" ||
+    raw === "xai"
   ) {
     return raw;
   }
   throw new Error(
     `LLM_PROVIDER lipsește sau invalid (primit "${process.env.LLM_PROVIDER ?? ""}"). ` +
-      `Valori acceptate: azureopenai | gemini | openai | anthropic. ` +
+      `Valori acceptate: azureopenai | gemini | openai | anthropic | xai. ` +
       `Source fișierul ~/.llm_* potrivit sau setează în .env.local.`,
   );
 }
@@ -58,21 +72,56 @@ export function readProviderFromEnv(): LlmProvider {
 export function getActiveModelName(provider: LlmProvider): string {
   switch (provider) {
     case "azureopenai":
-      return process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME ?? "?";
+      return process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME ?? "?"; //
     case "gemini":
-      return process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+      return process.env.GEMINI_MODEL ?? "gemini-2.5-flash"; // fallback
     case "openai":
       return process.env.OPENAI_MODEL ?? "gpt-4o-mini";
     case "anthropic":
       return process.env.ANTHROPIC_MODEL ?? "claude-haiku-4-5";
+    case "xai":
+      return process.env.XAI_MODEL ?? "grok-4.5";
   }
+}
+
+/**
+ * Descriere scurtă a suportului de reasoning pentru provider (pentru UI).
+ */
+export function getReasoningCapabilities(provider: LlmProvider): string {
+  switch (provider) {
+    case "anthropic":
+      return "Extended thinking (Claude 4.x) — reasoning afișat dacă modelul îl emite.";
+    case "gemini":
+      return "Thoughts (Gemini 2.5+) — reasoning afișat dacă modelul îl emite.";
+    case "openai":
+      return "Reasoning summaries doar pentru modele gpt-5 / o-series.";
+    case "azureopenai":
+      return "Reasoning summaries doar pentru deployment-uri de reasoning.";
+    case "xai":
+      return "Grok 4.x raționează implicit — reasoning afișat dacă e disponibil.";
+  }
+}
+
+/**
+ * Opțiuni pentru createModel.
+ * `reasoning` activează extended thinking / reasoning acolo unde providerul +
+ * modelul suportă (Anthropic, Gemini, OpenAI/Azure reasoning models).
+ */
+export interface CreateModelOptions {
+  reasoning?: boolean;
 }
 
 /**
  * Creează un model LangChain pe baza configurării din environment.
  * Aruncă eroare descriptivă dacă variabilele necesare lipsesc.
  */
-export function createModel(provider: LlmProvider): BaseChatModel {
+export function createModel(
+  provider: LlmProvider,
+  options: CreateModelOptions = {},
+): BaseChatModel {
+  const reasoning = options.reasoning ?? false;
+
+  //  bazat pe provider, citim variabilele necesare și construim modelul corespunzător.
   switch (provider) {
     case "azureopenai": {
       const apiKey = process.env.AZURE_OPENAI_API_KEY;
@@ -89,9 +138,22 @@ export function createModel(provider: LlmProvider): BaseChatModel {
         );
       }
 
-      const tokenLimitKey = isReasoningDeployment(deploymentName)
+      const isReasoningModel = isReasoningDeployment(deploymentName);
+      const tokenLimitKey = isReasoningModel
         ? "max_completion_tokens"
         : "max_tokens";
+
+      // Reasoning summaries cer Responses API + un deployment de reasoning.
+      const reasoningConfig =
+        reasoning && isReasoningModel
+          ? {
+              useResponsesApi: true,
+              reasoning: {
+                effort: "medium" as const,
+                summary: "auto" as const,
+              },
+            }
+          : {};
 
       return new AzureChatOpenAI({
         azureOpenAIApiKey: apiKey,
@@ -99,6 +161,7 @@ export function createModel(provider: LlmProvider): BaseChatModel {
         azureOpenAIApiDeploymentName: deploymentName,
         azureOpenAIApiVersion: apiVersion,
         ...(basePath ? { azureOpenAIBasePath: basePath } : {}),
+        ...reasoningConfig,
         modelKwargs: { [tokenLimitKey]: MAX_OUTPUT_TOKENS },
       }) as unknown as BaseChatModel;
     }
@@ -114,7 +177,15 @@ export function createModel(provider: LlmProvider): BaseChatModel {
       return new ChatGoogleGenerativeAI({
         apiKey,
         model: modelName,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
+        maxOutputTokens: reasoning
+          ? REASONING_MAX_OUTPUT_TOKENS
+          : MAX_OUTPUT_TOKENS,
+        ...(reasoning
+          ? {
+              // thinkingBudget: -1 => dinamic, modelul decide cât gândește.
+              thinkingConfig: { includeThoughts: true, thinkingBudget: -1 },
+            }
+          : {}),
       }) as unknown as BaseChatModel;
     }
 
@@ -126,9 +197,21 @@ export function createModel(provider: LlmProvider): BaseChatModel {
         );
       }
       const modelName = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
+      // Reasoning summaries doar pentru modele de reasoning (gpt-5 / o-series).
+      const reasoningConfig =
+        reasoning && isReasoningDeployment(modelName)
+          ? {
+              useResponsesApi: true,
+              reasoning: {
+                effort: "medium" as const,
+                summary: "auto" as const,
+              },
+            }
+          : {};
       return new ChatOpenAI({
         apiKey,
         model: modelName,
+        ...reasoningConfig,
       }) as unknown as BaseChatModel;
     }
 
@@ -143,6 +226,32 @@ export function createModel(provider: LlmProvider): BaseChatModel {
       return new ChatAnthropic({
         apiKey,
         model: modelName,
+        maxTokens: reasoning ? REASONING_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS,
+        // Extended thinking: budget_tokens trebuie < maxTokens.
+        ...(reasoning
+          ? {
+              thinking: {
+                type: "enabled" as const,
+                budget_tokens: REASONING_THINKING_BUDGET,
+              },
+            }
+          : {}),
+      }) as unknown as BaseChatModel;
+    }
+
+    case "xai": {
+      const apiKey = process.env.XAI_API_KEY;
+      if (!apiKey) {
+        throw new Error(
+          "XAI_API_KEY lipsă. Setează-l în .env.local sau ~/.llm_xai.",
+        );
+      }
+      const modelName = process.env.XAI_MODEL ?? "grok-4.5";
+      // we use the OpenAI-compatible API, so we can use ChatOpenAI class
+      return new ChatOpenAI({
+        apiKey,
+        model: modelName,
+        configuration: { baseURL: "https://api.x.ai/v1" },
       }) as unknown as BaseChatModel;
     }
   }

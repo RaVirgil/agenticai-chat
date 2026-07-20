@@ -84,6 +84,7 @@ async function judge(input: string, outA: string, outB: string) {
   // "submit" tool dedicat — dar withStructuredOutput e calea v1 simplă.
 }
 
+// POST-ul rutei: primește input + promptA + promptB + score și returnează
 export async function POST(req: NextRequest) {
   try {
     const { input, promptA, promptB, score } = await req.json();

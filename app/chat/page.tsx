@@ -12,6 +12,7 @@ interface ChatMessage {
 
 // Datele de usage vin din backend la finalul stream-ului.
 // Le folosim pentru a afișa costul și numărul de tokeni pentru ultima tură.
+
 interface Usage {
   input_tokens: number;
   output_tokens: number;
